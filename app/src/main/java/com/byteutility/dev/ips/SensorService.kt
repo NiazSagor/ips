@@ -12,86 +12,110 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Binder
 import android.os.Build
-import android.os.IBinder
 import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.compose.ui.geometry.Offset
 import androidx.core.app.NotificationCompat
+import kotlin.math.abs
+import kotlin.math.sqrt
 
 private const val TAG = "SensorService"
 const val CHANNEL_ID = "IPS_SERVICE_CHANNEL"
 const val NOTIFICATION_ID = 1
 
-class SensorService : Service(), SensorEventListener {
-
-    private var lastStepTime = 0L
-
-    private var lastKnownPressure = 1013.25f
-    private var lastKnownYaw = 0f
-
-    private lateinit var sensorManager: SensorManager
+class SensorService : Service(), SensorEventListener, StepListener {
     val pdrManager = PdrManager()
+    private lateinit var stepDetector: StepDetector
+    private var lastStepTime = 0L
+    private var lastGyroTime = 0L
+
+    // This tracks the total rotation since the service started
+    private var integratedGyroAngle = 0f
+    private var lastAngleForBreadcrumb = 0f
+    private var lastKnownPressure = 1013.25f
+
+    private val binder = LocalBinder()
 
     inner class LocalBinder : Binder() {
         fun getService(): SensorService = this@SensorService
     }
 
-    private val binder = LocalBinder()
-
-
-    override fun onBind(intent: Intent?): IBinder = binder
+    override fun onBind(intent: Intent?) = binder
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     override fun onCreate() {
         super.onCreate()
-        sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
-        registerSensors()
         startForegroundServiceNotification()
-    }
-
-    private fun registerSensors() {
-        val stepDetector = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR)
-        val rotationVector = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
-        val pressureSensor = sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE)
-
-        // Using SENSOR_DELAY_FASTEST for maximum PDR precision
-        sensorManager.registerListener(this, stepDetector, SensorManager.SENSOR_DELAY_FASTEST)
-        sensorManager.registerListener(this, rotationVector, SensorManager.SENSOR_DELAY_FASTEST)
-        sensorManager.registerListener(this, pressureSensor, SensorManager.SENSOR_DELAY_FASTEST)
-    }
-
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-
+//        sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+        val sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
+        stepDetector = StepDetectorImpl(this)
+        stepDetector.registerListener(this)
+        // Register Gyroscope instead of Rotation Vector
+        sensorManager.registerListener(
+            this,
+            sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE),
+            SensorManager.SENSOR_DELAY_FASTEST
+        )
+        sensorManager.registerListener(
+            this,
+            sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER),
+            SensorManager.SENSOR_DELAY_FASTEST
+        )
+        sensorManager.registerListener(
+            this,
+            sensorManager.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR),
+            SensorManager.SENSOR_DELAY_FASTEST
+        )
+        sensorManager.registerListener(
+            this,
+            sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE),
+            SensorManager.SENSOR_DELAY_FASTEST
+        )
     }
 
     fun resetSystem() {
-        pdrManager.resetOrigin(lastKnownPressure, lastKnownYaw)
+        pdrManager.resetOrigin(lastKnownPressure, integratedGyroAngle)
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
     }
 
     override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {
-            Sensor.TYPE_STEP_DETECTOR -> {
-                val currentTime = System.currentTimeMillis()
-                // Average human cannot take more than 3 steps per second (333ms)
-                if (currentTime - lastStepTime > 333) {
-                    pdrManager.updatePosition(currentYaw)
-                    lastStepTime = currentTime
-                    Log.e(
-                        TAG,
-                        "onSensorChanged: Sensor.TYPE_STEP_DETECTOR Current X: ${pdrManager.x} Current Y: ${pdrManager.y} floor ${pdrManager.floor}",
-                    )
+            Sensor.TYPE_GYROSCOPE -> {
+                if (lastGyroTime != 0L) {
+                    // Time elapsed since last sample (in seconds)
+                    val deltaTime = (event.timestamp - lastGyroTime) * 1e-9f
+
+                    // event.values[2] is rotation around the Z-axis (vertical)
+                    val rotationVelocityZ = event.values[2]
+
+                    // Integrate: Angle = Angle + (Velocity * Time)
+                    val gyroScaleFactor = 1.02f
+                    integratedGyroAngle += (rotationVelocityZ * deltaTime) * gyroScaleFactor
+
+                    // Update the visual needle constantly for smoothness
+                    pdrManager.smoothedYaw =
+                        -integratedGyroAngle + Math.toRadians(pdrManager.headingOffsetDegrees.toDouble())
+                            .toFloat()
+
+                    // Drop a point if we turn more than 10 degrees, even without a step
+                    if (abs(integratedGyroAngle - lastAngleForBreadcrumb) > Math.toRadians(10.0)) {
+                        pdrManager.pathHistory.add(Offset(pdrManager.x.toFloat(), pdrManager.y.toFloat()))
+                        lastAngleForBreadcrumb = integratedGyroAngle
+                    }
                 }
-                //broadcastUpdate()
+                lastGyroTime = event.timestamp
             }
 
-            Sensor.TYPE_ROTATION_VECTOR -> {
-                val rotationMatrix = FloatArray(9)
-                SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
-                val orientation = FloatArray(3)
-                SensorManager.getOrientation(rotationMatrix, orientation)
-                // orientation[0] is Azimuth (Yaw)
-                currentYaw = orientation[0]
-                lastKnownYaw = orientation[0]
-            }
+//            Sensor.TYPE_STEP_DETECTOR -> {
+//                val currentTime = System.currentTimeMillis()
+//                if (currentTime - lastStepTime > 333) {
+//                    // Use the integrated gyro angle for the step direction
+//                    pdrManager.updatePosition(integratedGyroAngle)
+//                    lastStepTime = currentTime
+//                }
+//            }
 
             Sensor.TYPE_PRESSURE -> {
                 lastKnownPressure = event.values[0]
@@ -100,7 +124,10 @@ class SensorService : Service(), SensorEventListener {
         }
     }
 
-    private var currentYaw = 0f
+    override fun onDestroy() {
+        stepDetector.unregisterListener()
+        super.onDestroy()
+    }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun startForegroundServiceNotification() {
@@ -134,5 +161,12 @@ class SensorService : Service(), SensorEventListener {
             notification,
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         )
+    }
+    private var totalstep = 0;
+    private val TAG = "SensorService"
+    override fun onStep(count: Int) {
+        pdrManager.updatePosition(integratedGyroAngle)
+        totalstep += 1;
+        Log.e(TAG, "onStep: totalstep = $totalstep", )
     }
 }
