@@ -2,9 +2,11 @@ package com.byteutility.dev.ips
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -15,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,12 +25,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainIPSAndSurveyorScreen(pdrManager: PdrManager) {
+fun MainIPSAndSurveyorScreen(pdrManager: PdrManager, viewModel: IpsViewModel = viewModel()) {
+
     val sheetState = rememberModalBottomSheetState()
     var isSheetOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.fetchPois("building_alpha")
+    }
 
     Scaffold(
         floatingActionButton = {
@@ -38,10 +47,10 @@ fun MainIPSAndSurveyorScreen(pdrManager: PdrManager) {
     ) { padding ->
         Box(modifier = Modifier.padding(padding)) {
             // 1. The Map is always the background
-            val currentPoisFromFirestore = null
             MapView(
                 userPos = Offset(pdrManager.x.toFloat(), pdrManager.y.toFloat()),
-                pois = currentPoisFromFirestore
+                pois = viewModel.poiList,
+                currentUserFloor = pdrManager.floor
             )
 
             // 2. The Bottom Sheet for Calibration & Saving
@@ -67,6 +76,18 @@ fun MainIPSAndSurveyorScreen(pdrManager: PdrManager) {
                             currentY = pdrManager.y,
                             currentZ = pdrManager.floor
                         )
+
+                        // Inside your Column in the BottomSheet:
+                        Button(
+                            onClick = {
+                                // Need to pass the current pressure from Service to here to reset accurately
+                                pdrManager.x = 0.0
+                                pdrManager.y = 0.0
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Reset Origin (0,0)")
+                        }
                     }
                 }
             }

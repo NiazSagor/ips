@@ -1,14 +1,18 @@
 package com.byteutility.dev.ips
 
 import android.hardware.SensorManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlin.math.cos
 import kotlin.math.sin
 
 class PdrManager {
     // Current live coordinates
-    var x = 0.0
-    var y = 0.0
-    var floor = 0
+// Change these to Compose States so the UI "listens" to them
+    var x by mutableStateOf(0.0)
+    var y by mutableStateOf(0.0)
+    var floor by mutableStateOf(0)
 
     // Calibration and Smoothing
     var headingOffset = 0.0f    // Controlled by your Calibration Slider (Radians)

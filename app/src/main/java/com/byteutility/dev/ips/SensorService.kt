@@ -10,6 +10,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import androidx.annotation.RequiresApi
@@ -22,14 +23,18 @@ class SensorService : Service(), SensorEventListener {
 
 
     private lateinit var sensorManager: SensorManager
-    private val pdrManager = PdrManager()
+    val pdrManager = PdrManager()
+
+    inner class LocalBinder : Binder() {
+        fun getService(): SensorService = this@SensorService
+    }
+
+    private val binder = LocalBinder()
 
     // Baselines for drift correction
     private var baselinePressure = 1013.25f
 
-    override fun onBind(intent: Intent?): IBinder? {
-        return null
-    }
+    override fun onBind(intent: Intent?): IBinder = binder
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     override fun onCreate() {
@@ -72,8 +77,7 @@ class SensorService : Service(), SensorEventListener {
             }
 
             Sensor.TYPE_PRESSURE -> {
-                val currentFloor = pdrManager.calculateFloor(event.values[0], baselinePressure)
-                // Update Z logic here
+                pdrManager.updateFloor(event.values[0], baselinePressure)
             }
         }
     }
