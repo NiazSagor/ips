@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -53,7 +54,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-
+    implementation(libs.google.material)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
@@ -63,11 +64,13 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-    implementation(platform("com.google.firebase:firebase-bom:34.9.0"))
-    implementation("com.google.firebase:firebase-firestore")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-metadata-jvm:0.9.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.1")
-    implementation ("com.google.android.gms:play-services-auth:21.5.0")
+//    implementation(platform("com.google.firebase:firebase-bom:34.9.0"))
+//    implementation("com.google.firebase:firebase-firestore")
+//    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+//    implementation("org.jetbrains.kotlinx:kotlinx-metadata-jvm:0.9.0")
+//    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.1")
+//    implementation ("com.google.android.gms:play-services-auth:21.5.0")
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore.ktx)
 
 }

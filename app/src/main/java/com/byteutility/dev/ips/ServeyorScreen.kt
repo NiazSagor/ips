@@ -17,17 +17,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.google.firebase.firestore.FirebaseFirestore
 
 @Composable
-fun SurveyorScreen(currentX: Double, currentY: Double, currentZ: Int) {
+fun SurveyorScreen(currentX: Double, currentY: Double, currentZ: Int, onNewPoi: (Poi) -> Unit) {
     var poiName by remember { mutableStateOf("") }
-    val db = FirebaseFirestore.getInstance()
-
-
-    Column(modifier = Modifier
-        .padding(16.dp)
-        .fillMaxWidth()) {
+    Column(
+        modifier = Modifier
+            .padding(16.dp)
+            .fillMaxWidth()
+    ) {
         Text("Current Position: X: ${"%.2f".format(currentX)}, Y: ${"%.2f".format(currentY)}")
         Text("Floor: $currentZ")
 
@@ -41,9 +39,8 @@ fun SurveyorScreen(currentX: Double, currentY: Double, currentZ: Int) {
         Button(
             onClick = {
                 val newPoi = Poi(poiName, currentX, currentY, currentZ)
-                db.collection("venues").document("building_alpha")
-                    .collection("points").add(newPoi)
-                    .addOnSuccessListener { poiName = "" } // Clear field
+                onNewPoi(newPoi)
+                poiName = ""
             },
             modifier = Modifier.padding(top = 8.dp)
         ) {
@@ -54,7 +51,7 @@ fun SurveyorScreen(currentX: Double, currentY: Double, currentZ: Int) {
 
 @Composable
 fun CalibrationControls(pdrManager: PdrManager) {
-    var sliderValue by remember { mutableStateOf(0f) }
+    var sliderValue by remember { mutableStateOf(pdrManager.headingOffsetDegrees) }
 
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Align Map Heading: ${sliderValue.toInt()}°")
@@ -64,9 +61,9 @@ fun CalibrationControls(pdrManager: PdrManager) {
             onValueChange = {
                 sliderValue = it
                 // Convert degrees to radians and update manager
-                pdrManager.headingOffset = Math.toRadians(it.toDouble()).toFloat()
+                pdrManager.headingOffsetDegrees = it
             },
-            valueRange = 0f..360f,
+            valueRange = -180f..180f,
             modifier = Modifier.fillMaxWidth()
         )
 

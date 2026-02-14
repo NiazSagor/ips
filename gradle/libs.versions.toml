@@ -14,6 +14,8 @@ material3 = "1.4.0"
 composeBom = "2024.10.01"
 activityCompose = "1.9.3"
 lifecycle = "2.7.0"
+googleServices = "4.4.4"
+firebaseBom = "32.7.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -25,6 +27,7 @@ androidx-activity-compose = { group = "androidx.activity", name = "activity-comp
 
 # Compose BOM
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+google-material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 
 # Compose UI
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
@@ -34,6 +37,7 @@ androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-toolin
 
 # Material3
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+
 
 # Testing
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
@@ -45,7 +49,11 @@ androidx-test-espresso-core = { group = "androidx.test.espresso", name = "espres
 androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 
 
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-firestore-ktx = { group = "com.google.firebase", name = "firebase-firestore-ktx" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }

@@ -29,7 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainIPSAndSurveyorScreen(pdrManager: PdrManager, viewModel: IpsViewModel = viewModel()) {
+fun MainIPSAndSurveyorScreen(pdrManager: PdrManager, onResetClick: () -> Unit, viewModel: IpsViewModel = viewModel()) {
 
     val sheetState = rememberModalBottomSheetState()
     var isSheetOpen by remember { mutableStateOf(false) }
@@ -50,6 +50,7 @@ fun MainIPSAndSurveyorScreen(pdrManager: PdrManager, viewModel: IpsViewModel = v
             MapView(
                 userPos = Offset(pdrManager.x.toFloat(), pdrManager.y.toFloat()),
                 pois = viewModel.poiList,
+                yaw = pdrManager.smoothedYaw,
                 currentUserFloor = pdrManager.floor
             )
 
@@ -74,16 +75,15 @@ fun MainIPSAndSurveyorScreen(pdrManager: PdrManager, viewModel: IpsViewModel = v
                         SurveyorScreen(
                             currentX = pdrManager.x,
                             currentY = pdrManager.y,
-                            currentZ = pdrManager.floor
+                            currentZ = pdrManager.floor,
+                            onNewPoi = { poi ->
+                                viewModel.savePoi("building_alpha", poi)
+                            }
                         )
 
                         // Inside your Column in the BottomSheet:
                         Button(
-                            onClick = {
-                                // Need to pass the current pressure from Service to here to reset accurately
-                                pdrManager.x = 0.0
-                                pdrManager.y = 0.0
-                            },
+                            onClick = onResetClick,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Reset Origin (0,0)")

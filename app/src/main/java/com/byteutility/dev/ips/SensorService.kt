@@ -13,14 +13,20 @@ import android.hardware.SensorManager
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 
+private const val TAG = "SensorService"
 const val CHANNEL_ID = "IPS_SERVICE_CHANNEL"
 const val NOTIFICATION_ID = 1
 
 class SensorService : Service(), SensorEventListener {
 
+    private var lastStepTime = 0L
+
+    private var lastKnownPressure = 1013.25f
+    private var lastKnownYaw = 0f
 
     private lateinit var sensorManager: SensorManager
     val pdrManager = PdrManager()
@@ -31,8 +37,6 @@ class SensorService : Service(), SensorEventListener {
 
     private val binder = LocalBinder()
 
-    // Baselines for drift correction
-    private var baselinePressure = 1013.25f
 
     override fun onBind(intent: Intent?): IBinder = binder
 
@@ -56,14 +60,26 @@ class SensorService : Service(), SensorEventListener {
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-        TODO("Not yet implemented")
+
+    }
+
+    fun resetSystem() {
+        pdrManager.resetOrigin(lastKnownPressure, lastKnownYaw)
     }
 
     override fun onSensorChanged(event: SensorEvent) {
         when (event.sensor.type) {
             Sensor.TYPE_STEP_DETECTOR -> {
-                // Every time a step is detected, update the X, Y coordinates
-                pdrManager.updatePosition(currentYaw)
+                val currentTime = System.currentTimeMillis()
+                // Average human cannot take more than 3 steps per second (333ms)
+                if (currentTime - lastStepTime > 333) {
+                    pdrManager.updatePosition(currentYaw)
+                    lastStepTime = currentTime
+                    Log.e(
+                        TAG,
+                        "onSensorChanged: Sensor.TYPE_STEP_DETECTOR Current X: ${pdrManager.x} Current Y: ${pdrManager.y} floor ${pdrManager.floor}",
+                    )
+                }
                 //broadcastUpdate()
             }
 
@@ -74,17 +90,17 @@ class SensorService : Service(), SensorEventListener {
                 SensorManager.getOrientation(rotationMatrix, orientation)
                 // orientation[0] is Azimuth (Yaw)
                 currentYaw = orientation[0]
+                lastKnownYaw = orientation[0]
             }
 
             Sensor.TYPE_PRESSURE -> {
-                pdrManager.updateFloor(event.values[0], baselinePressure)
+                lastKnownPressure = event.values[0]
+                pdrManager.updateFloor(lastKnownPressure)
             }
         }
     }
 
     private var currentYaw = 0f
-
-    // Standard service boilerplate omitted for brevity (onBind, Notification setup)
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun startForegroundServiceNotification() {
@@ -106,7 +122,7 @@ class SensorService : Service(), SensorEventListener {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("IPS Active")
             .setContentText("Tracking your 3D position...")
-            .setSmallIcon(R.drawable.ic_launcher_foreground) // Ensure this icon exists in res/drawable
+            .setSmallIcon(android.R.drawable.ic_menu_mylocation) // Ensure this icon exists in res/drawable
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .build()

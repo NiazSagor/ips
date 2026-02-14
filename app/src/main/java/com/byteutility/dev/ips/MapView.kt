@@ -7,11 +7,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun MapView(
     userPos: Offset,
     currentUserFloor: Int,
+    yaw: Float,
     pois: List<Poi>,
     scale: Float = 30f // Increased scale: 30 pixels per meter
 ) {
@@ -49,6 +53,15 @@ fun MapView(
             // (Requires native canvas drawText or a custom helper)
         }
 
+        drawCircle(
+            color = Color(0xFFFF5722),
+            radius = 18f,
+            center = Offset(
+                centerX,
+                centerY
+            )
+        )
+
         // 3. Draw User (Blue Dot)
         drawCircle(
             color = Color(0xFF2196F3),
@@ -57,6 +70,27 @@ fun MapView(
                 centerX + (userPos.x * scale),
                 centerY - (userPos.y * scale)
             )
+        )
+
+        val userCanvasX = centerX + (userPos.x * scale)
+        val userCanvasY = centerY - (userPos.y * scale)
+
+        val needleLength = 90f // Slightly shorter so it looks like a "nose" on the dot
+        val tipX = userCanvasX + (needleLength * sin(yaw))
+        val tipY = userCanvasY - (needleLength * cos(yaw))
+
+        drawLine(
+            color = Color.Magenta,
+            start = Offset(userCanvasX, userCanvasY), // Attach to the blue dot
+            end = Offset(tipX, tipY),
+            strokeWidth = 8f,
+            cap = StrokeCap.Round
+        )
+
+        drawCircle(
+            color = Color.Magenta,
+            radius = 12f,
+            center = Offset(tipX, tipY)
         )
 
         // Draw a "Heading Indicator" (a small arrow or nose on the dot)

@@ -8,54 +8,49 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 class PdrManager {
-    // Current live coordinates
-// Change these to Compose States so the UI "listens" to them
     var x by mutableStateOf(0.0)
     var y by mutableStateOf(0.0)
     var floor by mutableStateOf(0)
+    var smoothedYaw by mutableStateOf(0f)
 
-    // Calibration and Smoothing
-    var headingOffset = 0.0f    // Controlled by your Calibration Slider (Radians)
-    private var alpha = 0.15f   // Smoothing constant (0.0 to 1.0)
-    private var smoothedYaw = 0f
+    // Degrees is easier for humans, so let's keep it in degrees here...
+    private var _headingOffsetDegrees = mutableStateOf(-28.0f)
+    var headingOffsetDegrees: Float
+        get() = _headingOffsetDegrees.value
+        set(value) {
+            val oldOffset = _headingOffsetDegrees.value
+            _headingOffsetDegrees.value = value
+            val diffInRadians = Math.toRadians((value - oldOffset).toDouble()).toFloat()
+            smoothedYaw += diffInRadians
+        }
 
-    /**
-     * Updates the user's X, Y position.
-     * @param rawYaw The Azimuth/Yaw value directly from the Rotation Vector sensor.
-     * @param stepLength Distance covered per step (default 0.7m for Pixel 7 calibration).
-     */
-    fun updatePosition(rawYaw: Float, stepLength: Float = 0.7f) {
-        // 1. Apply the manual calibration offset
-        val calibratedYaw = rawYaw + headingOffset
+    private var alpha = 0.15f
+    private var baselinePressure = 1013.25f
+    var startFloorOffset = 0
 
-        // 2. Apply Low-pass filter to prevent jittery movement on the map
-        // Formula: Output = Output + alpha * (Input - Output)
+    fun updatePosition(rawYaw: Float, stepLength: Float = 1.0f) {
+        // !!! FIX: Convert degrees to Radians before adding to rawYaw
+        val offsetInRadians = Math.toRadians(headingOffsetDegrees.toDouble()).toFloat()
+        val calibratedYaw = rawYaw + offsetInRadians
+
         smoothedYaw = smoothedYaw + alpha * (calibratedYaw - smoothedYaw)
 
-        // 3. PDR Vector Math
-        // X uses Sine (horizontal component), Y uses Cosine (vertical component)
+        // Math Check: Sine for X, Cosine for Y is correct for "Top of phone = North"
         x += (stepLength * sin(smoothedYaw)).toDouble()
         y += (stepLength * cos(smoothedYaw)).toDouble()
     }
 
-    /**
-     * Calculates current floor based on barometric pressure relative to the entrance.
-     */
-    fun updateFloor(currentPressure: Float, baselinePressure: Float, floorHeight: Float = 3.2f) {
-        // Hypsometric formula to get altitude difference in meters
-        val altitude = SensorManager.getAltitude(baselinePressure, currentPressure)
-
-        // Convert altitude to floor number (rounding prevents "floor jumping" on small changes)
-        floor = (altitude / floorHeight).toInt()
+    fun updateFloor(currentPressure: Float) {
+        val relativeAltitude = SensorManager.getAltitude(baselinePressure, currentPressure)
+        floor = startFloorOffset + (relativeAltitude / 3.2f).toInt()
     }
 
-    /**
-     * Resets the system (Call this when user stands at the Main Entrance)
-     */
-    fun resetOrigin(currentPressure: Float): Float {
+    fun resetOrigin(currentPressure: Float, currentRawYaw: Float) {
         x = 0.0
         y = 0.0
         floor = 0
-        return currentPressure // Return this to save as the new baselinePressure
+        baselinePressure = currentPressure
+        val offsetInRadians = Math.toRadians(headingOffsetDegrees.toDouble()).toFloat()
+        smoothedYaw = currentRawYaw + offsetInRadians
     }
 }
