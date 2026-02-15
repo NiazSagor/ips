@@ -2,8 +2,11 @@ package com.byteutility.dev.ips
 
 import android.hardware.SensorManager
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -13,44 +16,44 @@ class PdrManager {
     var floor by mutableStateOf(0)
     var smoothedYaw by mutableStateOf(0f)
 
-    // Degrees is easier for humans, so let's keep it in degrees here...
-    private var _headingOffsetDegrees = mutableStateOf(-28.0f)
-    var headingOffsetDegrees: Float
-        get() = _headingOffsetDegrees.value
-        set(value) {
-            val oldOffset = _headingOffsetDegrees.value
-            _headingOffsetDegrees.value = value
-            val diffInRadians = Math.toRadians((value - oldOffset).toDouble()).toFloat()
-            smoothedYaw += diffInRadians
-        }
+    // Degrees to align the "Map Up" with your "Physical Forward"
+    var headingOffsetDegrees by mutableStateOf(0f)
 
-    private var alpha = 0.15f
+    val pathHistory = mutableStateListOf<Offset>()
+
     private var baselinePressure = 1013.25f
-    var startFloorOffset = 0
 
-    fun updatePosition(rawYaw: Float, stepLength: Float = 1.0f) {
-        // !!! FIX: Convert degrees to Radians before adding to rawYaw
+    /**
+     * Called when a step is detected.
+     * @param currentGyroHeading The total accumulated angle from the Gyroscope
+     */
+    fun updatePosition(currentGyroHeading: Float, stepLength: Float = 0.85f) {
         val offsetInRadians = Math.toRadians(headingOffsetDegrees.toDouble()).toFloat()
-        val calibratedYaw = rawYaw + offsetInRadians
 
-        smoothedYaw = smoothedYaw + alpha * (calibratedYaw - smoothedYaw)
+        // The core math: Gyro Heading + User Alignment Offset
+        // We use -currentGyroHeading because Gyro Z increases CCW, but Map math usually expects CW
+        smoothedYaw = (-currentGyroHeading + offsetInRadians) % (2 * PI.toFloat())
 
-        // Math Check: Sine for X, Cosine for Y is correct for "Top of phone = North"
         x += (stepLength * sin(smoothedYaw)).toDouble()
         y += (stepLength * cos(smoothedYaw)).toDouble()
+        pathHistory.add(Offset(x.toFloat(), y.toFloat()))
     }
 
     fun updateFloor(currentPressure: Float) {
         val relativeAltitude = SensorManager.getAltitude(baselinePressure, currentPressure)
-        floor = startFloorOffset + (relativeAltitude / 3.2f).toInt()
+        floor = (relativeAltitude / 3.2f).toInt()
     }
 
-    fun resetOrigin(currentPressure: Float, currentRawYaw: Float) {
+    fun resetOrigin(currentPressure: Float, currentGyroHeading: Float) {
         x = 0.0
         y = 0.0
         floor = 0
         baselinePressure = currentPressure
+        pathHistory.clear() // Clear the trail when we reset
+
+        // Reset the "visual" needle to match current heading
         val offsetInRadians = Math.toRadians(headingOffsetDegrees.toDouble()).toFloat()
-        smoothedYaw = currentRawYaw + offsetInRadians
+        smoothedYaw = -currentGyroHeading + offsetInRadians
+        pathHistory.add(Offset(0f, 0f))
     }
 }

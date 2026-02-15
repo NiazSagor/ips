@@ -17,6 +17,7 @@ fun MapView(
     currentUserFloor: Int,
     yaw: Float,
     pois: List<Poi>,
+    paths: List<Offset>,
     scale: Float = 30f // Increased scale: 30 pixels per meter
 ) {
     Canvas(modifier = Modifier
@@ -51,6 +52,22 @@ fun MapView(
 
             // Optional: Draw POI Name
             // (Requires native canvas drawText or a custom helper)
+        }
+
+        // breadcrumbs
+        if (paths.size > 1) {
+            for (i in 0 until paths.size - 1) {
+                val start = paths[i]
+                val end = paths[i + 1]
+
+                drawLine(
+                    color = Color.Blue.copy(alpha = 0.5f), // Semi-transparent blue
+                    start = Offset(centerX + (start.x * scale), centerY - (start.y * scale)),
+                    end = Offset(centerX + (end.x * scale), centerY - (end.y * scale)),
+                    strokeWidth = 5f,
+                    cap = StrokeCap.Round
+                )
+            }
         }
 
         drawCircle(

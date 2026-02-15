@@ -8,10 +8,10 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="PLACEHOLDER" />
-                  <option name="mobileSdkAppId" value="" />
-                  <option name="projectId" value="" />
-                  <option name="projectNumber" value="" />
+                  <option name="appId" value="com.byteutility.dev.ips" />
+                  <option name="mobileSdkAppId" value="1:142000257856:android:92417bfada5c6c4fa998a5" />
+                  <option name="projectId" value="recipefinder-696dd" />
+                  <option name="projectNumber" value="142000257856" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />
