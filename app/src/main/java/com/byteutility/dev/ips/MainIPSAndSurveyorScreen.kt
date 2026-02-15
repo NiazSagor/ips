@@ -51,7 +51,8 @@ fun MainIPSAndSurveyorScreen(pdrManager: PdrManager, onResetClick: () -> Unit, v
                 userPos = Offset(pdrManager.x.toFloat(), pdrManager.y.toFloat()),
                 pois = viewModel.poiList,
                 yaw = pdrManager.smoothedYaw,
-                currentUserFloor = pdrManager.floor
+                currentUserFloor = pdrManager.floor,
+                paths = pdrManager.pathHistory,
             )
 
             // 2. The Bottom Sheet for Calibration & Saving
