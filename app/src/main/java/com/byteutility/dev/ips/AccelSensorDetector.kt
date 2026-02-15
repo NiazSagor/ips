@@ -19,8 +19,8 @@ class AccelSensorDetector constructor(
     companion object {
         private const val ACCEL_RING_SIZE = 500
         private const val VEL_RING_SIZE = 100
-        private const val STEP_THRESHOLD = 40f
-        private const val STEP_DELAY_NS = 250000000
+        private const val STEP_THRESHOLD = 50f // changed
+        private const val STEP_DELAY_NS = 350000000 // changed
     }
 
     private var accelRingCounter = 0

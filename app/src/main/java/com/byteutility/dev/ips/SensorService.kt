@@ -162,11 +162,23 @@ class SensorService : Service(), SensorEventListener, StepListener {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         )
     }
-    private var totalstep = 0;
-    private val TAG = "SensorService"
+    private var potentialStepCount = 0
+    private var lastStepTriggerTime = 0L
     override fun onStep(count: Int) {
-        pdrManager.updatePosition(integratedGyroAngle)
-        totalstep += 1;
-        Log.e(TAG, "onStep: totalstep = $totalstep", )
+        val currentTime = System.currentTimeMillis()
+
+        // If steps are happening in a rhythmic way (between 0.3s and 1.0s apart)
+        if (currentTime - lastStepTriggerTime < 1000) {
+            potentialStepCount++
+        } else {
+            potentialStepCount = 1 // Reset if we stopped moving
+        }
+
+        lastStepTriggerTime = currentTime
+
+        // Only move the dot if we have at least 2 rhythmic steps
+        if (potentialStepCount >= 2) {
+            pdrManager.updatePosition(integratedGyroAngle)
+        }
     }
 }
