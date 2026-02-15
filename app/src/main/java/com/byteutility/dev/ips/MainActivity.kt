@@ -53,8 +53,8 @@ class MainActivity : ComponentActivity() {
                 100
             )
         }
-        val intent = Intent(this, SensorService::class.java)
-        startForegroundService(intent)
+//        val intent = Intent(this, SensorService::class.java)
+//        startForegroundService(intent)
         bindService(intent, connection, BIND_AUTO_CREATE)
         setContent {
             val manager = pdrManager

@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -34,12 +36,23 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    kotlinOptions {
-        jvmTarget = "11"
-    }
 
     buildFeatures {
         compose = true
+    }
+
+//    kotlin {
+//        sourceSets {
+//            getByName("main") {
+//                kotlin.exclude("**/AccelSensorDetector.kt")
+//            }
+//        }
+//    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_11)
     }
 }
 
@@ -55,6 +68,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.google.material)
+    //implementation(libs.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
@@ -64,6 +78,9 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    implementation("com.google.ar:core:1.52.0")
+    implementation("io.github.sceneview:arsceneview:2.3.3")
+//    implementation("io.github.sceneview:arsceneview:2.2.1")
 //    implementation(platform("com.google.firebase:firebase-bom:34.9.0"))
 //    implementation("com.google.firebase:firebase-firestore")
 //    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
